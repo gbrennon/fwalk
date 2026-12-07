@@ -26,4 +26,16 @@ impl ProfileSummary {
     pub fn name(&self) -> &str {
         &self.name
     }
+
+    pub fn id(&self) -> i64 {
+        self.id
+    }
+
+    pub fn document_slugs(&self) -> &[String] {
+        &self.document_slugs
+    }
+
+    pub fn timestamps(&self) -> (i64, i64) {
+        (self.created_at, self.updated_at)
+    }
 }
