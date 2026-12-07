@@ -27,4 +27,22 @@ impl DocumentSummary {
             updated_at,
         }
     }
+
+    pub fn id(&self) -> i64 {
+        self.id
+    }
+
+    pub fn slug(&self) -> &str {
+        &self.slug
+    }
+
+    pub fn details(&self) -> (&str, &DocumentKind, bool, i64, i64) {
+        (
+            &self.title,
+            &self.kind,
+            self.enabled,
+            self.created_at,
+            self.updated_at,
+        )
+    }
 }
