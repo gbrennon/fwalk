@@ -1,3 +1,6 @@
 fn main() {
-    println!("Hello, world!");
+    if let Err(error) = fwalk::run_cli() {
+        eprintln!("fwalk: {error}");
+        std::process::exit(1);
+    }
 }
