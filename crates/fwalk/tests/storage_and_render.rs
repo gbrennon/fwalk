@@ -1,4 +1,4 @@
-use fwalk::{ContextRenderer, DocumentKind, RenderBudget, Store};
+use fwalk::{ContextRenderer, DocumentKind, DocumentSummary, ProfileSummary, RenderBudget, Store};
 use tempfile::TempDir;
 
 fn initialized_store() -> (TempDir, Store) {
@@ -119,4 +119,30 @@ fn missing_database_fails_open_with_diagnostic() {
             .iter()
             .any(|diagnostic| diagnostic.code() == "database_missing")
     );
+}
+
+#[test]
+fn summary_accessors_expose_public_metadata() {
+    let document = DocumentSummary::new((
+        7,
+        "rules".to_string(),
+        "Rules".to_string(),
+        DocumentKind::Instruction,
+        true,
+        11,
+        12,
+    ));
+    assert_eq!(document.id(), 7);
+    assert_eq!(document.slug(), "rules");
+    assert_eq!(document.details().0, "Rules");
+    assert_eq!(document.details().1, &DocumentKind::Instruction);
+    assert!(document.details().2);
+    assert_eq!(document.details().3, 11);
+    assert_eq!(document.details().4, 12);
+
+    let profile = ProfileSummary::new((3, "coding".to_string(), vec!["rules".to_string()], 21, 22));
+    assert_eq!(profile.id(), 3);
+    assert_eq!(profile.name(), "coding");
+    assert_eq!(profile.document_slugs(), ["rules"]);
+    assert_eq!(profile.timestamps(), (21, 22));
 }
