@@ -3,6 +3,7 @@ mod cli;
 mod domain;
 mod host;
 mod project;
+mod proxy;
 mod repository;
 mod storage;
 
@@ -13,6 +14,7 @@ pub use domain::{
 };
 pub use host::{HostSessionStartEvent, HostSessionStartResponse, SessionStartContextAdapter};
 pub use project::ProjectIdentity;
+pub use proxy::{AgentKind, AgentProxy, ProxyError};
 pub use repository::GitRepositoryIdentityResolver;
 pub use storage::{Store, StoreError};
 
