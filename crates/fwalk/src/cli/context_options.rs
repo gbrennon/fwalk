@@ -3,11 +3,17 @@ use crate::RenderBudget;
 use clap::Args;
 
 #[derive(Args)]
-pub(crate) struct ContextOptions {
+pub struct ContextOptions {
     #[arg(long)]
-    pub(crate) profile: Option<String>,
+    profile: Option<String>,
     #[arg(long, value_enum, default_value_t = OutputFormat::Text)]
-    pub(crate) format: OutputFormat,
+    format: OutputFormat,
     #[arg(long, default_value_t = RenderBudget::default().max_bytes())]
-    pub(crate) limit_bytes: usize,
+    limit_bytes: usize,
+}
+
+impl ContextOptions {
+    pub fn into_parts(self) -> (Option<String>, OutputFormat, usize) {
+        (self.profile, self.format, self.limit_bytes)
+    }
 }
