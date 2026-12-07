@@ -1,13 +1,24 @@
 use super::{ContextCommand, DocumentCommand, ProfileCommand};
+use crate::AgentKind;
 use clap::Subcommand;
+use std::ffi::OsString;
+use std::path::PathBuf;
 
 #[derive(Subcommand)]
-pub(crate) enum Command {
-    Init,
+pub enum Command {
+    Init {
+        #[arg(short = 'g', long)]
+        global: bool,
+    },
     Document {
         #[command(subcommand)]
         command: DocumentCommand,
     },
+    Link {
+        profile: String,
+    },
+    Links,
+    Unlink,
     Profile {
         #[command(subcommand)]
         command: ProfileCommand,
@@ -15,5 +26,14 @@ pub(crate) enum Command {
     Context {
         #[command(subcommand)]
         command: ContextCommand,
+    },
+    #[command(hide = true)]
+    Proxy {
+        #[arg(long, value_enum)]
+        agent: AgentKind,
+        #[arg(long)]
+        real_executable: PathBuf,
+        #[arg(last = true)]
+        args: Vec<OsString>,
     },
 }
