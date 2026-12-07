@@ -44,8 +44,9 @@ impl<R: ContextRenderer> SessionStartContextAdapter<R> {
         {
             Ok(rendered) => HostSessionStartResponse {
                 continue_signal: true,
-                system_context: (!rendered.text.is_empty()).then_some(rendered.text),
-                diagnostics: rendered.diagnostics,
+                system_context: (!rendered.text().is_empty())
+                    .then_some(rendered.text().to_string()),
+                diagnostics: rendered.diagnostics().to_vec(),
             },
             Err(error) => HostSessionStartResponse {
                 continue_signal: true,

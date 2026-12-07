@@ -173,15 +173,15 @@ impl Store {
                 [slug],
                 |row| {
                     Ok((
-                        DocumentSummary {
-                            id: row.get(0)?,
-                            slug: row.get(1)?,
-                            title: row.get(2)?,
-                            kind: parse_kind(&row.get::<_, String>(3)?).map_err(to_sql_error)?,
-                            enabled: row.get::<_, i64>(4)? != 0,
-                            created_at: row.get(5)?,
-                            updated_at: row.get(6)?,
-                        },
+                        DocumentSummary::new((
+                            row.get(0)?,
+                            row.get(1)?,
+                            row.get(2)?,
+                            parse_kind(&row.get::<_, String>(3)?).map_err(to_sql_error)?,
+                            row.get::<_, i64>(4)? != 0,
+                            row.get(5)?,
+                            row.get(6)?,
+                        )),
                         row.get(7)?,
                     ))
                 },
@@ -277,13 +277,13 @@ impl Store {
         let mut profiles = Vec::new();
         for profile in profile_rows {
             let (id, name, created_at, updated_at) = profile?;
-            profiles.push(ProfileSummary {
+            profiles.push(ProfileSummary::new((
                 id,
                 name,
-                document_slugs: profile_document_slugs(&connection, id)?,
+                profile_document_slugs(&connection, id)?,
                 created_at,
                 updated_at,
-            });
+            )));
         }
         Ok(profiles)
     }
@@ -291,7 +291,7 @@ impl Store {
     pub fn show_profile(&self, name: &str) -> Result<ProfileSummary, StoreError> {
         self.list_profiles()?
             .into_iter()
-            .find(|profile| profile.name == name)
+            .find(|profile| profile.name() == name)
             .ok_or_else(|| StoreError::NotFound(format!("profile '{name}'")))
     }
 
@@ -424,12 +424,15 @@ impl Store {
             None => self.active_profile_name_with_connection(&connection)?,
         };
         let Some(profile_name) = selected_profile else {
-            let mut context = RenderedContext::empty(None);
-            context.diagnostics.push(Diagnostic::new(
-                "no_active_profile",
-                "no profile is active; activate one with 'fwalk profile activate NAME'",
-            ));
-            return Ok(context);
+            return Ok(RenderedContext::new((
+                None,
+                Vec::new(),
+                String::new(),
+                vec![Diagnostic::new(
+                    "no_active_profile",
+                    "no profile is active; activate one with 'fwalk profile activate NAME'",
+                )],
+            )));
         };
         let profile_id = find_profile_id(&connection, &profile_name)?;
         let mut statement = connection.prepare(
@@ -440,35 +443,38 @@ impl Store {
              ORDER BY pd.position, d.id",
         )?;
         let rows = statement.query_map([profile_id], |row| {
-            Ok(RenderedDocument {
-                id: row.get(0)?,
-                slug: row.get(1)?,
-                title: row.get(2)?,
-                kind: parse_kind(&row.get::<_, String>(3)?).map_err(to_sql_error)?,
-                body: row.get(4)?,
-                position: row.get(5)?,
-            })
+            Ok(RenderedDocument::new((
+                row.get(0)?,
+                row.get(1)?,
+                row.get(2)?,
+                parse_kind(&row.get::<_, String>(3)?).map_err(to_sql_error)?,
+                row.get(4)?,
+                row.get(5)?,
+            )))
         })?;
         let documents = rows.collect::<Result<Vec<_>, _>>()?;
         let text = render_documents(&documents);
-        if text.len() > budget.max_bytes {
-            let mut context = RenderedContext::empty(Some(profile_name));
-            context.diagnostics.push(Diagnostic::new(
-                "context_over_budget",
-                format!(
-                    "active profile renders {} bytes, over the {} byte limit",
-                    text.len(),
-                    budget.max_bytes
-                ),
-            ));
-            return Ok(context);
+        if text.len() > budget.max_bytes() {
+            return Ok(RenderedContext::new((
+                Some(profile_name.clone()),
+                Vec::new(),
+                String::new(),
+                vec![Diagnostic::new(
+                    "context_over_budget",
+                    format!(
+                        "active profile renders {} bytes, over the {} byte limit",
+                        text.len(),
+                        budget.max_bytes()
+                    ),
+                )],
+            )));
         }
-        Ok(RenderedContext {
-            profile: Some(profile_name),
+        Ok(RenderedContext::new((
+            Some(profile_name),
             documents,
             text,
-            diagnostics: Vec::new(),
-        })
+            Vec::new(),
+        )))
     }
 
     fn active_profile_name_with_connection(
@@ -514,26 +520,28 @@ impl crate::ContextRenderer for Store {
     ) -> Result<RenderedContext, StoreError> {
         match self.render_context(profile, budget) {
             Ok(context) => Ok(context),
-            Err(StoreError::MissingDatabase) => {
-                let mut context = RenderedContext::empty(None);
-                context.diagnostics.push(Diagnostic::new(
+            Err(StoreError::MissingDatabase) => Ok(RenderedContext::new((
+                None,
+                Vec::new(),
+                String::new(),
+                vec![Diagnostic::new(
                     "database_missing",
                     "database does not exist; run 'fwalk init' to create it",
-                ));
-                Ok(context)
-            }
+                )],
+            ))),
             Err(error) => {
-                let mut context = RenderedContext::empty(None);
                 let code = match error {
                     StoreError::Schema(_) => "schema_incompatible",
                     StoreError::Sqlite(_) => "database_unavailable",
                     StoreError::Io(_) => "database_unavailable",
                     _ => "context_render_failed",
                 };
-                context
-                    .diagnostics
-                    .push(Diagnostic::new(code, error.to_string()));
-                Ok(context)
+                Ok(RenderedContext::new((
+                    None,
+                    Vec::new(),
+                    String::new(),
+                    vec![Diagnostic::new(code, error.to_string())],
+                )))
             }
         }
     }
@@ -571,15 +579,15 @@ fn schema_query_error(error: rusqlite::Error) -> StoreError {
 }
 
 fn document_summary_from_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<DocumentSummary> {
-    Ok(DocumentSummary {
-        id: row.get(0)?,
-        slug: row.get(1)?,
-        title: row.get(2)?,
-        kind: parse_kind(&row.get::<_, String>(3)?).map_err(to_sql_error)?,
-        enabled: row.get::<_, i64>(4)? != 0,
-        created_at: row.get(5)?,
-        updated_at: row.get(6)?,
-    })
+    Ok(DocumentSummary::new((
+        row.get(0)?,
+        row.get(1)?,
+        row.get(2)?,
+        parse_kind(&row.get::<_, String>(3)?).map_err(to_sql_error)?,
+        row.get::<_, i64>(4)? != 0,
+        row.get(5)?,
+        row.get(6)?,
+    )))
 }
 
 fn profile_document_slugs(
@@ -677,7 +685,10 @@ fn render_documents(documents: &[RenderedDocument]) -> String {
         .map(|document| {
             format!(
                 "<!-- fwalk document kind={} slug={} title={} -->\n{}\n<!-- /fwalk document -->\n",
-                document.kind, document.slug, document.title, document.body
+                document.kind(),
+                document.slug(),
+                document.title(),
+                document.body()
             )
         })
         .collect()
