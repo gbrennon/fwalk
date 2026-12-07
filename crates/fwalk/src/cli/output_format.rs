@@ -1,7 +1,7 @@
 use clap::ValueEnum;
 
 #[derive(Clone, Copy, ValueEnum)]
-pub(crate) enum OutputFormat {
+pub enum OutputFormat {
     Json,
     Text,
 }
