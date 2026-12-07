@@ -2,7 +2,7 @@ use super::{AddDocument, UpdateDocument};
 use clap::Subcommand;
 
 #[derive(Subcommand)]
-pub(crate) enum DocumentCommand {
+pub enum DocumentCommand {
     Add(AddDocument),
     Show { slug: String },
     List,
