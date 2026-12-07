@@ -1,7 +1,7 @@
 use clap::Subcommand;
 
 #[derive(Subcommand)]
-pub(crate) enum ProfileCommand {
+pub enum ProfileCommand {
     Create { name: String },
     Show { name: String },
     List,
