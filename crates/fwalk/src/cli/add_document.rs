@@ -3,13 +3,19 @@ use clap::Args;
 use std::path::PathBuf;
 
 #[derive(Args)]
-pub(crate) struct AddDocument {
+pub struct AddDocument {
     #[arg(long)]
-    pub(crate) kind: DocumentKind,
+    kind: DocumentKind,
     #[arg(long)]
-    pub(crate) slug: String,
+    slug: String,
     #[arg(long)]
-    pub(crate) title: String,
+    title: String,
     #[arg(long)]
-    pub(crate) file: Option<PathBuf>,
+    file: Option<PathBuf>,
+}
+
+impl AddDocument {
+    pub fn into_parts(self) -> (DocumentKind, String, String, Option<PathBuf>) {
+        (self.kind, self.slug, self.title, self.file)
+    }
 }
