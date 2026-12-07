@@ -21,19 +21,19 @@ fn adapter_returns_context_for_valid_session_start_event() {
     store.activate_profile("coding").expect("activate profile");
 
     let adapter = SessionStartContextAdapter::new(store, RenderBudget::default());
-    let response = adapter.handle(HostSessionStartEvent {
-        host: "test-host".to_string(),
-        cwd: Some("/repository".to_string()),
-    });
+    let response = adapter.handle(HostSessionStartEvent::new(
+        "test-host",
+        Some("/repository".to_string()),
+    ));
 
-    assert!(response.continue_signal);
+    assert!(response.continue_signal());
     assert!(
         response
-            .system_context
+            .system_context()
             .expect("system context")
             .contains("Follow the rules.")
     );
-    assert!(response.diagnostics.is_empty());
+    assert!(response.diagnostics().is_empty());
 }
 
 #[test]
@@ -42,12 +42,9 @@ fn adapter_fails_open_for_malformed_session_event() {
     let store = Store::open_existing(&directory.path().join("missing.sqlite3"));
     let adapter = SessionStartContextAdapter::new(store, RenderBudget::default());
 
-    let response = adapter.handle(HostSessionStartEvent {
-        host: " ".to_string(),
-        cwd: None,
-    });
+    let response = adapter.handle(HostSessionStartEvent::new(" ", None));
 
-    assert!(response.continue_signal);
-    assert!(response.system_context.is_none());
-    assert_eq!(response.diagnostics[0].code(), "malformed_session_event");
+    assert!(response.continue_signal());
+    assert!(response.system_context().is_none());
+    assert_eq!(response.diagnostics()[0].code(), "malformed_session_event");
 }
