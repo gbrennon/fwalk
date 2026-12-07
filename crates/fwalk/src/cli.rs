@@ -89,7 +89,7 @@ struct ContextOptions {
     profile: Option<String>,
     #[arg(long, value_enum, default_value_t = OutputFormat::Text)]
     format: OutputFormat,
-    #[arg(long, default_value_t = RenderBudget::default().max_bytes)]
+    #[arg(long, default_value_t = RenderBudget::default().max_bytes())]
     limit_bytes: usize,
 }
 
@@ -188,17 +188,14 @@ fn run_context(path: &Path, command: ContextCommand) -> Result<(), StoreError> {
         print_json(&rendered)?;
     } else {
         if preview {
-            println!(
-                "profile: {}",
-                rendered.profile.as_deref().unwrap_or("<none>")
-            );
-            println!("documents: {}", rendered.documents.len());
+            println!("profile: {}", rendered.profile().unwrap_or("<none>"));
+            println!("documents: {}", rendered.documents().len());
         }
-        if !rendered.text.is_empty() {
-            print!("{}", rendered.text);
+        if !rendered.text().is_empty() {
+            print!("{}", rendered.text());
         }
-        for diagnostic in rendered.diagnostics {
-            eprintln!("{}: {}", diagnostic.code, diagnostic.message);
+        for diagnostic in rendered.diagnostics() {
+            eprintln!("{}: {}", diagnostic.code(), diagnostic.message());
         }
     }
     Ok(())
