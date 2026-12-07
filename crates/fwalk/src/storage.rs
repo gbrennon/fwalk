@@ -1,6 +1,6 @@
 use crate::{
-    Diagnostic, DocumentKind, DocumentSummary, ProfileSummary, RenderBudget, RenderedContext,
-    RenderedDocument,
+    Diagnostic, DocumentKind, DocumentSummary, ProfileSummary, ProjectIdentity, RenderBudget,
+    RenderedContext, RenderedDocument,
 };
 use rusqlite::{Connection, OptionalExtension, params};
 use std::fmt::{Display, Formatter};
@@ -106,6 +106,16 @@ impl Store {
                  key TEXT PRIMARY KEY,
                  value TEXT NOT NULL
              );
+             CREATE TABLE IF NOT EXISTS project_profiles (
+                 id INTEGER PRIMARY KEY,
+                 project_key TEXT NOT NULL,
+                 repository_root TEXT NOT NULL UNIQUE,
+                 profile_id INTEGER NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+                 created_at INTEGER NOT NULL,
+                 updated_at INTEGER NOT NULL
+             );
+             CREATE INDEX IF NOT EXISTS project_profiles_key
+                 ON project_profiles(project_key, repository_root);
              INSERT INTO schema_version(version)
                  SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM schema_version);
              CREATE INDEX IF NOT EXISTS profile_documents_order
@@ -129,6 +139,117 @@ impl Store {
 
     pub fn path(&self) -> &Path {
         &self.path
+    }
+    pub fn link_project(
+        &self,
+        identity: &ProjectIdentity,
+        profile: &str,
+    ) -> Result<(), StoreError> {
+        let profile = validate_name(profile, "profile name")?;
+        let repository_root = path_to_database_value(identity.repository_root())?;
+        let mut connection = self.connection_with_schema()?;
+        let transaction = connection.transaction()?;
+        let profile_id = find_profile_id(&transaction, profile)?;
+        let existing: Option<(i64, String)> = transaction
+            .query_row(
+                "SELECT profile_id, p.name
+                 FROM project_profiles pp
+                 JOIN profiles p ON p.id = pp.profile_id
+                 WHERE pp.repository_root = ?1",
+                [&repository_root],
+                |row| Ok((row.get(0)?, row.get(1)?)),
+            )
+            .optional()?;
+        if let Some((existing_profile_id, existing_profile)) = existing {
+            if existing_profile_id == profile_id {
+                return Ok(());
+            }
+            return Err(StoreError::Conflict(format!(
+                "project '{}' is already linked to profile '{}'; unlink it before linking '{}'",
+                identity.project_key(),
+                existing_profile,
+                profile,
+            )));
+        }
+        transaction.execute(
+            "INSERT INTO project_profiles(
+                 project_key, repository_root, profile_id, created_at, updated_at
+             ) VALUES (?1, ?2, ?3, ?4, ?4)",
+            params![
+                identity.project_key(),
+                repository_root,
+                profile_id,
+                now_timestamp()
+            ],
+        )?;
+        transaction.commit()?;
+        Ok(())
+    }
+
+    pub fn list_project_links(&self) -> Result<Vec<(String, PathBuf, String)>, StoreError> {
+        let connection = self.connection_with_schema()?;
+        let mut statement = connection.prepare(
+            "SELECT pp.project_key, pp.repository_root, p.name
+             FROM project_profiles pp
+             JOIN profiles p ON p.id = pp.profile_id
+             ORDER BY pp.project_key, pp.repository_root",
+        )?;
+        let rows = statement.query_map([], |row| {
+            let repository_root: String = row.get(1)?;
+            Ok((row.get(0)?, PathBuf::from(repository_root), row.get(2)?))
+        })?;
+        rows.collect::<Result<Vec<_>, _>>()
+            .map_err(StoreError::from)
+    }
+
+    pub fn unlink_project(&self, repository_root: &Path) -> Result<(), StoreError> {
+        let repository_root = path_to_database_value(repository_root)?;
+        let connection = self.connection_with_schema()?;
+        let changed = connection.execute(
+            "DELETE FROM project_profiles WHERE repository_root = ?1",
+            [&repository_root],
+        )?;
+        if changed == 0 {
+            return Err(StoreError::NotFound(format!(
+                "project mapping for '{repository_root}'"
+            )));
+        }
+        Ok(())
+    }
+
+    pub fn profile_for_project(
+        &self,
+        repository_root: &Path,
+    ) -> Result<Option<String>, StoreError> {
+        let repository_root = path_to_database_value(repository_root)?;
+        let connection = self.connection_with_schema()?;
+        connection
+            .query_row(
+                "SELECT p.name
+                 FROM project_profiles pp
+                 JOIN profiles p ON p.id = pp.profile_id
+                 WHERE pp.repository_root = ?1",
+                [&repository_root],
+                |row| row.get(0),
+            )
+            .optional()
+            .map_err(StoreError::from)
+    }
+
+    pub fn render_project_context(
+        &self,
+        repository_root: &Path,
+        budget: RenderBudget,
+    ) -> Result<RenderedContext, StoreError> {
+        let Some(profile) = self.profile_for_project(repository_root)? else {
+            return Ok(RenderedContext::new((
+                None,
+                Vec::new(),
+                String::new(),
+                Vec::new(),
+            )));
+        };
+        self.render_context(Some(&profile), budget)
     }
 
     pub fn add_document(
@@ -229,7 +350,7 @@ impl Store {
         Ok(())
     }
 
-    pub fn set_document_enabled(&self, slug: &str, enabled: bool) -> Result<(), StoreError> {
+    pub fn update_document_enabled(&self, slug: &str, enabled: bool) -> Result<(), StoreError> {
         let connection = self.connection_with_schema()?;
         let changed = connection.execute(
             "UPDATE documents SET enabled = ?1, updated_at = ?2 WHERE slug = ?3",
@@ -520,31 +641,37 @@ impl crate::ContextRenderer for Store {
     ) -> Result<RenderedContext, StoreError> {
         match self.render_context(profile, budget) {
             Ok(context) => Ok(context),
-            Err(StoreError::MissingDatabase) => Ok(RenderedContext::new((
-                None,
-                Vec::new(),
-                String::new(),
-                vec![Diagnostic::new(
-                    "database_missing",
-                    "database does not exist; run 'fwalk init' to create it",
-                )],
-            ))),
-            Err(error) => {
-                let code = match error {
-                    StoreError::Schema(_) => "schema_incompatible",
-                    StoreError::Sqlite(_) => "database_unavailable",
-                    StoreError::Io(_) => "database_unavailable",
-                    _ => "context_render_failed",
-                };
-                Ok(RenderedContext::new((
-                    None,
-                    Vec::new(),
-                    String::new(),
-                    vec![Diagnostic::new(code, error.to_string())],
-                )))
-            }
+            Err(StoreError::MissingDatabase) => Ok(missing_database_context()),
+            Err(error) => Ok(error_context(error)),
         }
     }
+}
+
+fn missing_database_context() -> RenderedContext {
+    RenderedContext::new((
+        None,
+        Vec::new(),
+        String::new(),
+        vec![Diagnostic::new(
+            "database_missing",
+            "database does not exist; run 'fwalk init' to create it",
+        )],
+    ))
+}
+
+fn error_context(error: StoreError) -> RenderedContext {
+    let code = match error {
+        StoreError::Schema(_) => "schema_incompatible",
+        StoreError::Sqlite(_) => "database_unavailable",
+        StoreError::Io(_) => "database_unavailable",
+        _ => "context_render_failed",
+    };
+    RenderedContext::new((
+        None,
+        Vec::new(),
+        String::new(),
+        vec![Diagnostic::new(code, error.to_string())],
+    ))
 }
 
 fn ensure_schema(connection: &Connection) -> Result<(), StoreError> {
@@ -558,12 +685,28 @@ fn ensure_schema(connection: &Connection) -> Result<(), StoreError> {
         Err(error) => return Err(schema_query_error(error)),
     };
     match version {
-        Some(1) => Ok(()),
+        Some(1) => ensure_project_schema(connection),
         Some(value) => Err(StoreError::Schema(format!(
             "unsupported schema version {value}"
         ))),
         None => Err(StoreError::Schema("schema version is missing".to_string())),
     }
+}
+
+fn ensure_project_schema(connection: &Connection) -> Result<(), StoreError> {
+    connection.execute_batch(
+        "CREATE TABLE IF NOT EXISTS project_profiles (
+             id INTEGER PRIMARY KEY,
+             project_key TEXT NOT NULL,
+             repository_root TEXT NOT NULL UNIQUE,
+             profile_id INTEGER NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
+             created_at INTEGER NOT NULL,
+             updated_at INTEGER NOT NULL
+         );
+         CREATE INDEX IF NOT EXISTS project_profiles_key
+             ON project_profiles(project_key, repository_root);",
+    )?;
+    Ok(())
 }
 
 fn schema_query_error(error: rusqlite::Error) -> StoreError {
@@ -656,6 +799,12 @@ fn validate_name<'a>(name: &'a str, label: &str) -> Result<&'a str, StoreError> 
         )));
     }
     Ok(name)
+}
+
+fn path_to_database_value(path: &Path) -> Result<String, StoreError> {
+    path.to_str()
+        .map(ToOwned::to_owned)
+        .ok_or_else(|| StoreError::InvalidInput("repository root must be UTF-8".to_string()))
 }
 
 fn canonical_body(body: &str) -> String {
