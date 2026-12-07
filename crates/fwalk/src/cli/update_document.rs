@@ -2,10 +2,16 @@ use clap::Args;
 use std::path::PathBuf;
 
 #[derive(Args)]
-pub(crate) struct UpdateDocument {
-    pub(crate) slug: String,
+pub struct UpdateDocument {
+    slug: String,
     #[arg(long)]
-    pub(crate) title: Option<String>,
+    title: Option<String>,
     #[arg(long)]
-    pub(crate) file: Option<PathBuf>,
+    file: Option<PathBuf>,
+}
+
+impl UpdateDocument {
+    pub fn into_parts(self) -> (String, Option<String>, Option<PathBuf>) {
+        (self.slug, self.title, self.file)
+    }
 }
