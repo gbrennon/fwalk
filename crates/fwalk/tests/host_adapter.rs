@@ -49,5 +49,5 @@ fn adapter_fails_open_for_malformed_session_event() {
 
     assert!(response.continue_signal);
     assert!(response.system_context.is_none());
-    assert_eq!(response.diagnostics[0].code, "malformed_session_event");
+    assert_eq!(response.diagnostics[0].code(), "malformed_session_event");
 }
