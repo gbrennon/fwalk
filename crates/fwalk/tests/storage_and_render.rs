@@ -64,16 +64,16 @@ fn renders_only_active_profile_documents_in_profile_order() {
 
     assert_eq!(
         rendered
-            .documents
+            .documents()
             .iter()
-            .map(|document| document.slug.as_str())
+            .map(|document| document.slug())
             .collect::<Vec<_>>(),
         ["product-spec", "agent-rules", "release-plan"]
     );
-    assert!(!rendered.text.contains("unselected"));
-    assert!(rendered.text.contains("kind=spec"));
-    assert!(rendered.text.contains("title=Product spec"));
-    assert!(rendered.text.contains("The product is local-first."));
+    assert!(!rendered.text().contains("unselected"));
+    assert!(rendered.text().contains("kind=spec"));
+    assert!(rendered.text().contains("title=Product spec"));
+    assert!(rendered.text().contains("The product is local-first."));
 }
 
 #[test]
@@ -92,13 +92,13 @@ fn over_budget_returns_no_partial_context() {
         .render_active_context(Some("coding"), RenderBudget::bytes(5))
         .expect("render should return structured diagnostic");
 
-    assert!(rendered.text.is_empty());
-    assert!(rendered.documents.is_empty());
+    assert!(rendered.text().is_empty());
+    assert!(rendered.documents().is_empty());
     assert!(
         rendered
-            .diagnostics
+            .diagnostics()
             .iter()
-            .any(|diagnostic| diagnostic.code == "context_over_budget")
+            .any(|diagnostic| diagnostic.code() == "context_over_budget")
     );
 }
 
@@ -111,12 +111,12 @@ fn missing_database_fails_open_with_diagnostic() {
         .render_active_context(None, RenderBudget::default())
         .expect("missing database is non-fatal");
 
-    assert!(rendered.text.is_empty());
-    assert!(rendered.documents.is_empty());
+    assert!(rendered.text().is_empty());
+    assert!(rendered.documents().is_empty());
     assert!(
         rendered
-            .diagnostics
+            .diagnostics()
             .iter()
-            .any(|diagnostic| diagnostic.code == "database_missing")
+            .any(|diagnostic| diagnostic.code() == "database_missing")
     );
 }

@@ -21,9 +21,9 @@ fn incompatible_schema_fails_open_without_partial_context() {
         .render_active_context(None, RenderBudget::default())
         .expect("incompatible schema is non-fatal");
 
-    assert!(rendered.text.is_empty());
-    assert!(rendered.documents.is_empty());
-    assert_eq!(rendered.diagnostics[0].code, "schema_incompatible");
+    assert!(rendered.text().is_empty());
+    assert!(rendered.documents().is_empty());
+    assert_eq!(rendered.diagnostics()[0].code(), "schema_incompatible");
 }
 
 #[test]
@@ -51,7 +51,7 @@ fn locked_database_fails_open_as_database_unavailable() {
         .expect("locked database is non-fatal");
 
     lock_thread.join().expect("join lock thread");
-    assert!(rendered.text.is_empty());
-    assert!(rendered.documents.is_empty());
-    assert_eq!(rendered.diagnostics[0].code, "database_unavailable");
+    assert!(rendered.text().is_empty());
+    assert!(rendered.documents().is_empty());
+    assert_eq!(rendered.diagnostics()[0].code(), "database_unavailable");
 }
