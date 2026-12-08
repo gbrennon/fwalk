@@ -26,9 +26,10 @@ consumes ports and does not construct infrastructure adapters.
 
 ### Root package
 
-`src/main.rs` is the composition entrypoint. It creates concrete infrastructure
+`src/lib.rs` is the composition entrypoint. It creates concrete infrastructure
 adapters, injects them into the application service, passes that service to the
-presentation runner, and owns process exit handling.
+presentation runner, and owns process exit handling. `src/main.rs` only calls
+`fwalk::run()`.
 
 ## Dependency direction
 

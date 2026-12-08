@@ -12,3 +12,21 @@ pub use infrastructure::{
     SqliteStorage, Store, StoreError,
 };
 pub use presentation::{Cli, CliRunner};
+
+pub fn run() {
+    let result = std::env::current_dir()
+        .map_err(ApplicationError::from)
+        .and_then(|repository_cwd| {
+            let service = ApplicationService::new(
+                SqliteStorage::new(),
+                GlobalInstaller::new(),
+                AgentProxy,
+                GitRepositoryIdentityResolver::new(repository_cwd),
+            );
+            CliRunner::run(service)
+        });
+    if let Err(error) = result {
+        eprintln!("fwalk: {error}");
+        std::process::exit(1);
+    }
+}
