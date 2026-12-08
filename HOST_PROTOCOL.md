@@ -1,3 +1,8 @@
+[Navigation](docs/repository-aware-agent-context-design.md) ·
+[Core plan](docs/repository-aware-agent-context-plan.md) ·
+[Proxy plan](docs/repository-aware-agent-proxy-plan.md) ·
+[Proxy contract](docs/repository-aware-agent-proxy.md)
+
 # Host protocol boundary
 
 `fwalk` exposes a host-neutral session-start seam through

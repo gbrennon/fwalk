@@ -1,0 +1,40 @@
+name: quality
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+jobs:
+  quality:
+    runs-on: codeberg-medium
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Install Rust toolchain
+        run: |
+          curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain stable
+          . "$HOME/.cargo/env"
+          rustup component add rustfmt clippy
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+      - name: Install actionlint
+        run: |
+          version=1.7.11
+          tmpdir="$(mktemp -d)"
+          trap 'rm -rf "$tmpdir"' EXIT
+          curl -sSfL "https://github.com/rhysd/actionlint/releases/download/v${version}/actionlint_${version}_linux_amd64.tar.gz" | tar -xz -C "$tmpdir"
+          install -Dm755 "$(find "$tmpdir" -type f -name actionlint -print -quit)" "$HOME/.local/bin/actionlint"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Check formatting
+        run: scripts/check_format.sh
+      - name: Check Rust conventions
+        run: scripts/check_rust_file_conventions.sh
+      - name: Check Markdown conventions
+        run: scripts/check_markdown_conventions.sh
+      - name: Check workflows
+        run: scripts/check_workflows.sh
+      - name: Run tests
+        run: scripts/check_tests.sh
+      - name: Run Clippy
+        run: scripts/check_clippy.sh
