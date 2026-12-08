@@ -1,0 +1,26 @@
+name: quality
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Check formatting
+        run: scripts/check_format.sh
+      - name: Check Rust conventions
+        run: scripts/check_rust_file_conventions.sh
+      - name: Check Markdown conventions
+        run: scripts/check_markdown_conventions.sh
+      - name: Check workflows
+        run: scripts/check_workflows.sh
+      - name: Run tests
+        run: scripts/check_tests.sh
+      - name: Run Clippy
+        run: scripts/check_clippy.sh
