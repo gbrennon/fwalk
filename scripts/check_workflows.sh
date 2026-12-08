@@ -11,4 +11,4 @@ set -- .forgejo/workflows/*.yml
     printf '%s\n' 'no Forgejo workflows found' >&2
     exit 1
 }
-exec actionlint "$@"
+exec actionlint -ignore 'label "codeberg-(small|medium)" is unknown' "$@"
