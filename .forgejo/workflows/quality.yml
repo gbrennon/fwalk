@@ -23,7 +23,7 @@ jobs:
           version=1.7.11
           tmpdir="$(mktemp -d)"
           trap 'rm -rf "$tmpdir"' EXIT
-          curl -sSfL "https://github.com/rhysd/actionlint/releases/download/v${version}/actionlint_${version}_linux_x86_64.tar.gz" | tar -xz -C "$tmpdir"
+          curl -sSfL "https://github.com/rhysd/actionlint/releases/download/v${version}/actionlint_${version}_linux_amd64.tar.gz" | tar -xz -C "$tmpdir"
           install -Dm755 "$(find "$tmpdir" -type f -name actionlint -print -quit)" "$HOME/.local/bin/actionlint"
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
       - name: Check formatting
