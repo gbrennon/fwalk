@@ -55,6 +55,8 @@ Bash scripts, Just, actionlint.
 - Place each struct in a snake-case file named after its type.
 - Keep domain free of filesystem, SQLite, Clap, and host dependencies.
 - Preserve constructors, accessors, ordering, budget, and fail-open rules.
+- Put domain behavior tests in `#[cfg(test)]` modules in the same implementation
+  file; do not create a flattened domain test directory.
 - Move or add focused domain tests and run the domain package tests.
 - Run the Rust file-convention script on changed files and commit.
 
@@ -70,6 +72,10 @@ Bash scripts, Just, actionlint.
   application signature may expose `StoreError` or infrastructure types.
 - Keep `ContextRenderer` and `SessionStartContextPort` behavior while making
   their result types and failures application-owned.
+- Put application tests under `crates/application/tests/` with paths mirroring
+  the tested `src/` file and directory structure.
+- Inject port dependencies as fixtures; each scenario constructs its own fake
+  port fixture instead of using shared or global mocks.
 - Run application tests and workspace compilation, then commit.
 
 ## Adapter and presentation tasks
