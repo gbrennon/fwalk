@@ -13,9 +13,6 @@ members = [
 resolver = "3"
 
 [dependencies]
-application = { path = "crates/application" }
-domain = { path = "crates/domain" }
-infrastructure = { path = "crates/infrastructure" }
 presentation = { path = "crates/presentation" }
 
 [dev-dependencies]

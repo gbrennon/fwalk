@@ -21,18 +21,17 @@ installer, and host-neutral session-start response. Adapter errors stay here.
 
 ### `presentation`
 
-Clap command definitions, input handling, and text or JSON output. This crate
-consumes ports and does not construct infrastructure adapters.
+Clap command definitions, input handling, text or JSON output, and the runtime
+composition root. It constructs infrastructure adapters and invokes application
+ports through `CliRunner`.
 
 ### Root package
 
-`src/lib.rs` is the composition entrypoint. It creates concrete infrastructure
-adapters, injects them into the application service, passes that service to the
-presentation runner, and owns process exit handling. `src/main.rs` only calls
-`fwalk::run()`.
+The root package contains only the binary entrypoint. `src/main.rs` calls
+`presentation::run()` and owns no adapter construction or process error logic.
 
 ## Dependency direction
 
-The root depends on all members. Infrastructure and presentation depend on
-application and domain. Application depends on domain. Domain depends only on
-its serialization library.
+The root depends only on presentation. Presentation depends on infrastructure,
+application, and domain. Infrastructure and application depend on domain;
+infrastructure also implements application ports.
