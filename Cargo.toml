@@ -1,3 +1,19 @@
+[package]
+name = "fwalk"
+version = "0.1.0"
+edition = "2024"
+
 [workspace]
-members = ["crates/fwalk"]
+members = [
+    "crates/domain",
+    "crates/application",
+    "crates/infrastructure",
+    "crates/presentation",
+]
 resolver = "3"
+
+[dependencies]
+presentation = { path = "crates/presentation" }
+
+[dev-dependencies]
+tempfile = "3"
