@@ -48,6 +48,10 @@ Bash scripts, Just, actionlint.
 **Files:** `crates/domain/src/**/*.rs`, domain tests, imports in callers.
 
 - Move document, profile, rendering, diagnostic, and domain error types.
+- Move `ProjectIdentity` into a domain value-object file and define a
+  domain-owned validation error; do not return infrastructure `StoreError`.
+- Relocate identity cases to domain tests; keep persistence and rendering cases
+  with the infrastructure implementation.
 - Place each struct in a snake-case file named after its type.
 - Keep domain free of filesystem, SQLite, Clap, and host dependencies.
 - Preserve constructors, accessors, ordering, budget, and fail-open rules.
@@ -62,10 +66,14 @@ Bash scripts, Just, actionlint.
 - Keep application code independent of SQLite, filesystem paths, Clap, and host
   protocol details.
 - Use explicit port traits for storage, profile selection, and context rendering.
-- Preserve the current `ContextRenderer` and `SessionStartContextPort` behavior.
+- Define application-owned errors and storage/profile/project ports; no
+  application signature may expose `StoreError` or infrastructure types.
+- Keep `ContextRenderer` and `SessionStartContextPort` behavior while making
+  their result types and failures application-owned.
 - Run application tests and workspace compilation, then commit.
 
 ## Adapter and presentation tasks
+
 
 ### Task 4: Move adapters into `crates/infrastructure`
 
@@ -74,6 +82,10 @@ Bash scripts, Just, actionlint.
 - Move SQLite storage, path resolution, repository identity, installer, host,
   and proxy adapters behind application ports.
 - Keep adapter-specific errors and protocol validation in infrastructure.
+- Split `StoreError` and `Store` into named infrastructure files; keep project
+  profile mapping, link/unlink behavior, and independent project rendering.
+- Relocate SQLite, path, host, proxy, installer, repository, and project
+  tests to infrastructure; keep only assembled binary tests at the root.
 - Preserve global path permissions, transactional writes, and fail-open behavior.
 - Keep adapter tests using temporary fixtures and injected paths.
 - Run infrastructure tests, then commit the adapter slice.
@@ -86,6 +98,11 @@ Bash scripts, Just, actionlint.
 - Move all Clap argument types, command routing, output formatting, and CLI
   execution into presentation.
 - Make presentation depend on application and domain contracts, not SQLite.
+- Remove the stale duplicate `cli_args.rs` `Cli`; retain one parser definition.
+- Inject application ports/services into `CliRunner`; presentation must not
+  import SQLite, `Store`, installer, proxy, or repository adapter types.
+- Keep `cli_installation.rs` at the root because it exercises the assembled
+  `CARGO_BIN_EXE_fwalk` binary.
 - Make root `src/main.rs` construct infrastructure adapters, application
   services, and the presentation runner.
 - Preserve command names, output formats, installer behavior, and exit codes.
