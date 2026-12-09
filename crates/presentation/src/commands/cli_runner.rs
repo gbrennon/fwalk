@@ -1,7 +1,8 @@
 use super::{
-    AddDocument, Cli, Command, ContextCommand, DocumentCommand, OutputFormat, ProfileCommand,
+    AddDocument, Command, ContextCommand, DocumentCommand, OutputFormat, ProfileCommand,
     UpdateDocument,
 };
+use crate::command_line::CommandLine;
 use application::{ApplicationError, CliPort, DocumentInput};
 use clap::Parser;
 use domain::{RenderBudget, RenderedContext};
@@ -17,7 +18,7 @@ pub struct CliRunner {
 
 impl CliRunner {
     pub fn run<S: CliPort>(service: S) -> Result<(), ApplicationError> {
-        let (database_override, command) = Cli::parse().into_parts();
+        let (database_override, command) = CommandLine::parse().into_parts();
         match command {
             Command::Proxy {
                 agent,
