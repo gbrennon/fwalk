@@ -1,7 +1,6 @@
-pub mod cli;
+pub mod command_line;
 mod composition_root;
 
-pub use cli::{Cli, CliRunner};
 pub use command_line::{CliRunner, CommandLine};
 pub use composition_root::CompositionRoot;
 
