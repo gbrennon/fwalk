@@ -3,7 +3,7 @@
 Navigation: [Design](repository-aware-agent-context-design.md) ·
 [Core plan](repository-aware-agent-context-plan.md) ·
 [Implementation plan](repository-aware-agent-proxy-plan.md) ·
-[Host protocol](../HOST_PROTOCOL.md)
+[Host protocol](host-protocol.md)
 
 ## Contract
 
@@ -61,7 +61,7 @@ This is a process-level launch proxy, not an HTTP provider proxy. RTK-style
 process interception is supported because the shim controls the child command
 line. A host session-start integration is not claimed unless the host exposes a
 verified API that can mutate system context before the first repository tool.
-See the [host protocol boundary](../HOST_PROTOCOL.md) for the evidence-based
+See the [host protocol boundary](host-protocol.md) for the evidence-based
 limit of the session-start adapter.
 
 ## Manual fallback
