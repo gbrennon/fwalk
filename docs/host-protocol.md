@@ -1,7 +1,7 @@
-[Navigation](docs/repository-aware-agent-context-design.md) ·
-[Core plan](docs/repository-aware-agent-context-plan.md) ·
-[Proxy plan](docs/repository-aware-agent-proxy-plan.md) ·
-[Proxy contract](docs/repository-aware-agent-proxy.md)
+[Navigation](repository-aware-agent-context-design.md) ·
+[Core plan](repository-aware-agent-context-plan.md) ·
+[Proxy plan](repository-aware-agent-proxy-plan.md) ·
+[Proxy contract](repository-aware-agent-proxy.md)
 
 # Host protocol boundary
 
@@ -9,7 +9,9 @@
 `SessionStartContextAdapter`. It accepts a validated `HostSessionStartEvent`,
 resolves the explicitly active profile, and returns a system-context payload
 without reading or writing repository files. The event's current-working-directory
-value is metadata only and never selects documents.
+value is passed to `render_active_context_with_cwd`; `ApplicationService` currently
+ignores that parameter and renders the active profile. This seam does not select
+repository-specific documents.
 
 The repository's local OMP evidence demonstrates appending text to a
 `tool_result`, not injecting a system message at session start. The local Codex
@@ -17,6 +19,9 @@ configuration demonstrates command hooks, but does not establish a
 stdin/stdout contract that delivers a system-context message before the first
 repository tool. Therefore this release does **not** claim end-to-end host
 interception.
+
+The manual render/prompt path and the process proxy remain distinct from
+session-start interception.
 
 A concrete launcher or host adapter must validate these properties before being
 wired in:
