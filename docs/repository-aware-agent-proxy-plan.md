@@ -2,7 +2,7 @@
 
 Navigation: [Design](repository-aware-agent-context-design.md) ·
 [Core plan](repository-aware-agent-context-plan.md) ·
-[Proxy contract](repository-aware-agent-proxy.md) · [Host protocol](../HOST_PROTOCOL.md)
+[Proxy contract](repository-aware-agent-proxy.md) · [Host protocol](host-protocol.md)
 
 **Goal:** Install an RTK-style process proxy so normal Pi and OMP launches
 receive repository-linked fwalk context without manual prompt flags.
