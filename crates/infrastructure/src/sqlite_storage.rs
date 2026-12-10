@@ -1,7 +1,5 @@
-use application::{ApplicationError, ContextRenderer, StoragePort};
-use domain::{
-    DocumentKind, DocumentSummary, ProfileSummary, ProjectIdentity, RenderBudget, RenderedContext,
-};
+use application::{ApplicationError, ContextRenderer, DocumentInput, StoragePort};
+use domain::{DocumentSummary, ProfileSummary, ProjectIdentity, RenderBudget, RenderedContext};
 use std::path::Path;
 
 use crate::Store;
@@ -41,16 +39,14 @@ impl StoragePort for SqliteStorage {
         Store::initialize(Path::new(database)).map_err(Self::map_error)
     }
 
-    fn add_document(
-        &self,
-        database: &str,
-        kind: DocumentKind,
-        slug: &str,
-        title: &str,
-        body: &str,
-    ) -> Result<(), ApplicationError> {
+    fn add_document(&self, database: &str, input: &DocumentInput) -> Result<(), ApplicationError> {
         Self::store(database)?
-            .add_document(kind, slug, title, body)
+            .add_document(
+                input.kind().clone(),
+                input.slug(),
+                input.title(),
+                input.body(),
+            )
             .map_err(Self::map_error)
     }
 
