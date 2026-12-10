@@ -1,5 +1,5 @@
 use application::{ApplicationError, ApplicationService};
-use infrastructure::{AgentProxy, GitRepositoryIdentityResolver, GlobalInstaller, SqliteStorage};
+use infrastructure::{AgentProxy, GitRepositoryIdentityResolver, SqliteStorage};
 
 use crate::CliRunner;
 
@@ -9,15 +9,14 @@ impl CompositionRoot {
     pub fn run() {
         let result = std::env::current_dir()
             .map_err(ApplicationError::from)
-            .and_then(|repository_cwd| {
+            .map(|repository_cwd| {
                 let service = ApplicationService::new(
                     SqliteStorage::new(),
-                    GlobalInstaller::new(),
-                    AgentProxy,
                     GitRepositoryIdentityResolver::new(repository_cwd),
                 );
-                CliRunner::run(service)
-            });
+                CliRunner::new(service, AgentProxy).run()
+            })
+            .and_then(|result| result);
         if let Err(error) = result {
             eprintln!("fwalk: {error}");
             std::process::exit(1);

@@ -1,13 +1,10 @@
 use application::{
-    ApplicationError, ApplicationService, CliPort, DocumentInput, InstallSummary, InstallerPort,
-    ProxyPort, RepositoryIdentityPort, StoragePort,
+    ApplicationError, ApplicationService, DocumentInput, RepositoryIdentityPort, StoragePort,
 };
 use domain::{
     DocumentKind, DocumentSummary, ProfileSummary, ProjectIdentity, RenderBudget, RenderedContext,
 };
 use std::cell::Cell;
-use std::ffi::OsString;
-use std::process::ExitStatus;
 use std::rc::Rc;
 
 #[test]
@@ -16,12 +13,7 @@ fn add_document_uses_application_storage_port() {
     let fixture = RecordingFixture {
         called: Some(Rc::clone(&called)),
     };
-    let service = ApplicationService::new(
-        fixture,
-        RecordingFixture::default(),
-        RecordingFixture::default(),
-        RecordingFixture::default(),
-    );
+    let service = ApplicationService::new(fixture, RecordingFixture::default());
 
     service
         .add_document(
@@ -52,14 +44,7 @@ impl StoragePort for RecordingFixture {
         Err(ApplicationError::new("unused"))
     }
 
-    fn add_document(
-        &self,
-        _: &str,
-        _: DocumentKind,
-        _: &str,
-        _: &str,
-        _: &str,
-    ) -> Result<(), ApplicationError> {
+    fn add_document(&self, _: &str, _: &DocumentInput) -> Result<(), ApplicationError> {
         self.called
             .as_ref()
             .expect("storage fixture flag")
@@ -156,24 +141,6 @@ impl StoragePort for RecordingFixture {
     }
 
     fn unlink_project(&self, _: &str, _: &str) -> Result<(), ApplicationError> {
-        Err(ApplicationError::new("unused"))
-    }
-}
-
-impl InstallerPort for RecordingFixture {
-    fn initialize_global(&self) -> Result<InstallSummary, ApplicationError> {
-        Err(ApplicationError::new("unused"))
-    }
-}
-
-impl ProxyPort for RecordingFixture {
-    fn run_proxy(
-        &self,
-        _: &str,
-        _: &str,
-        _: &[OsString],
-        _: &str,
-    ) -> Result<ExitStatus, ApplicationError> {
         Err(ApplicationError::new("unused"))
     }
 }

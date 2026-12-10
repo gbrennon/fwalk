@@ -2,10 +2,16 @@ mod add_document;
 mod cli_runner;
 mod command;
 mod context_command;
+mod context_command_handler;
 mod context_options;
 mod document_command;
+mod document_command_handler;
+mod global_install_command;
 mod output_format;
 mod profile_command;
+mod profile_command_handler;
+mod project_command_handler;
+mod proxy_command_handler;
 mod update_document;
 
 pub use add_document::AddDocument;

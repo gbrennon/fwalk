@@ -25,13 +25,15 @@ impl ProxyTests {
     }
 
     fn run_proxy(agent: &Path, cwd: &Path, args: &[&str]) -> std::process::ExitStatus {
-        AgentProxy::launch(
-            AgentKind::Pi,
-            agent,
-            &args.iter().map(OsString::from).collect::<Vec<_>>(),
-            cwd,
-        )
-        .expect("proxy launch")
+        let proxy = AgentProxy;
+        proxy
+            .launch(
+                AgentKind::Pi,
+                agent,
+                &args.iter().map(OsString::from).collect::<Vec<_>>(),
+                cwd,
+            )
+            .expect("proxy launch")
     }
 }
 
@@ -124,12 +126,14 @@ fn proxy_injects_exact_mapping_and_fails_open() {
 #[test]
 fn proxy_reports_missing_real_executable() {
     let directory = tempfile::tempdir().expect("temporary directory");
-    let error = AgentProxy::launch(
-        AgentKind::Omp,
-        &directory.path().join("missing-agent"),
-        &[],
-        directory.path(),
-    )
-    .expect_err("missing executable must fail");
+    let proxy = AgentProxy;
+    let error = proxy
+        .launch(
+            AgentKind::Omp,
+            &directory.path().join("missing-agent"),
+            &[],
+            directory.path(),
+        )
+        .expect_err("missing executable must fail");
     assert!(error.to_string().contains("proxy I/O error"));
 }

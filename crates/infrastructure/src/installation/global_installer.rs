@@ -1,6 +1,5 @@
 use super::{InstallError, InstallReport};
 use crate::AgentKind;
-use application::{ApplicationError, InstallSummary, InstallerPort};
 use serde_json::json;
 use std::env;
 use std::fs;
@@ -224,30 +223,5 @@ impl GlobalInstaller {
 impl Default for GlobalInstaller {
     fn default() -> Self {
         Self::new()
-    }
-}
-
-impl InstallerPort for GlobalInstaller {
-    fn initialize_global(&self) -> Result<InstallSummary, ApplicationError> {
-        let home = env::var_os("HOME")
-            .map(PathBuf::from)
-            .ok_or_else(|| ApplicationError::new("HOME must be set"))?;
-        let data_home = env::var_os("XDG_DATA_HOME")
-            .filter(|value| !value.is_empty())
-            .map(PathBuf::from)
-            .unwrap_or_else(|| home.join(".local/share"));
-        let config_home = env::var_os("XDG_CONFIG_HOME")
-            .filter(|value| !value.is_empty())
-            .map(PathBuf::from)
-            .unwrap_or_else(|| home.join(".config"));
-        let executable = env::current_exe()?;
-        let report = Self::install(&home, &data_home, &config_home, &executable)
-            .map_err(|error| ApplicationError::new(error.to_string()))?;
-        Ok(InstallSummary::new(
-            report.installed().to_vec(),
-            report.skipped().to_vec(),
-            report.shim_dir().to_string_lossy().into_owned(),
-            report.reload_command().to_string(),
-        ))
     }
 }
