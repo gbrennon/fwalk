@@ -1,21 +1,12 @@
-use crate::ApplicationError;
-use domain::{
-    DocumentKind, DocumentSummary, ProfileSummary, ProjectIdentity, RenderBudget, RenderedContext,
-};
+use crate::{ApplicationError, DocumentInput};
+use domain::{DocumentSummary, ProfileSummary, ProjectIdentity, RenderBudget, RenderedContext};
 
 pub trait StoragePort {
     fn resolve_default_path(&self) -> Result<String, ApplicationError>;
 
     fn initialize(&self, database: &str) -> Result<(), ApplicationError>;
 
-    fn add_document(
-        &self,
-        database: &str,
-        kind: DocumentKind,
-        slug: &str,
-        title: &str,
-        body: &str,
-    ) -> Result<(), ApplicationError>;
+    fn add_document(&self, database: &str, input: &DocumentInput) -> Result<(), ApplicationError>;
 
     fn list_documents(&self, database: &str) -> Result<Vec<DocumentSummary>, ApplicationError>;
 
