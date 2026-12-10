@@ -1,4 +1,4 @@
-[Navigation](repository-aware-agent-context-design.md) ·
+Navigation: [Design](repository-aware-agent-context-design.md) ·
 [Core plan](repository-aware-agent-context-plan.md) ·
 [Proxy plan](repository-aware-agent-proxy-plan.md) ·
 [Proxy contract](repository-aware-agent-proxy.md)
