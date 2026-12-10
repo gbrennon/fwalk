@@ -6,7 +6,7 @@ launch integration without changing the existing global document model.
 Navigation: [Core plan](repository-aware-agent-context-plan.md) ·
 [Proxy plan](repository-aware-agent-proxy-plan.md) ·
 [Proxy contract](repository-aware-agent-proxy.md) ·
-[Host protocol](../HOST_PROTOCOL.md)
+[Host protocol](host-protocol.md)
 
 ## Goal
 
@@ -111,7 +111,7 @@ tool event. The harness records:
 - the ordering between payload delivery and that event.
 
 If a host cannot prove this ordering, fwalk reports the host as unsupported and
-leaves the normal host launch untouched. `HOST_PROTOCOL.md` documents this
+leaves the normal host launch untouched. `host-protocol.md` documents this
 limitation and the manual `--append-system-prompt` fallback.
 
 ## Failure behavior
