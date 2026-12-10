@@ -129,7 +129,7 @@ fwalk unlink
 
 The proxy is a process-level launch adapter, not an HTTP provider proxy. A
 session-start integration is only claimed when the host exposes a verified
-pre-tool context hook. See [Host protocol](../HOST_PROTOCOL.md).
+pre-tool context hook. See [Host protocol](host-protocol.md).
 
 ## Useful commands
 
