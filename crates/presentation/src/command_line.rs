@@ -13,7 +13,7 @@ pub use commands::{
 #[command(
     name = "fwalk",
     version,
-    about = "Manage global instructions, specs, and plans"
+    about = "Manage agent instructions, specs, plans, and repository context"
 )]
 pub struct CommandLine {
     #[arg(long, global = true, help = "Maintenance/testing database override")]
