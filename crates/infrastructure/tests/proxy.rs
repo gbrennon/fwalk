@@ -1,5 +1,5 @@
-use domain::{DocumentKind, ProjectIdentity};
-use infrastructure::{AgentKind, AgentProxy, Store};
+use domain::{DocumentKind, ProjectIdentity, RenderBudget, RenderedContext};
+use infrastructure::{AgentProxy, Store};
 use std::ffi::OsString;
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
@@ -24,14 +24,19 @@ impl ProxyTests {
         fs::set_permissions(path, fs::Permissions::from_mode(0o700)).expect("chmod executable");
     }
 
-    fn run_proxy(agent: &Path, cwd: &Path, args: &[&str]) -> std::process::ExitStatus {
+    fn run_proxy(
+        agent: &Path,
+        cwd: &Path,
+        args: &[&str],
+        context: &RenderedContext,
+    ) -> std::process::ExitStatus {
         let proxy = AgentProxy;
         proxy
             .launch(
-                AgentKind::Pi,
                 agent,
                 &args.iter().map(OsString::from).collect::<Vec<_>>(),
                 cwd,
+                context,
             )
             .expect("proxy launch")
     }
@@ -85,7 +90,13 @@ fn proxy_injects_exact_mapping_and_fails_open() {
         "#!/bin/sh\n: > \"$FAKE_ARGS\"\npwd > \"$FAKE_CWD\"\nfor arg in \"$@\"; do printf '%s\\n' \"$arg\" >> \"$FAKE_ARGS\"; done\nprompt=\nwhile [ \"$#\" -gt 0 ]; do\n  if [ \"$1\" = \"--append-system-prompt\" ]; then prompt=\"$2\"; shift 2; else shift; fi\ndone\n: > \"$FAKE_PROMPT\"\nif [ -n \"$prompt\" ]; then cat \"$prompt\" > \"$FAKE_PROMPT\"; fi\nexit 23\n",
     );
 
-    let status = ProxyTests::run_proxy(&agent, &nested, &["--model", "local"]);
+    let mapped = store
+        .render_project_context(
+            &repository.canonicalize().expect("canonical repository"),
+            RenderBudget::default(),
+        )
+        .expect("mapped context");
+    let status = ProxyTests::run_proxy(&agent, &nested, &["--model", "local"], &mapped);
     assert_eq!(status.code(), Some(23));
     let expected_cwd = nested.canonicalize().expect("canonical nested cwd");
     assert_eq!(
@@ -104,7 +115,13 @@ fn proxy_injects_exact_mapping_and_fails_open() {
     store
         .update_document("rules", None, Some(&"x".repeat(128 * 1024 + 1)))
         .expect("make context exceed budget");
-    let over_budget_status = ProxyTests::run_proxy(&agent, &nested, &["--unchanged"]);
+    let over_budget = store
+        .render_project_context(
+            &repository.canonicalize().expect("canonical repository"),
+            RenderBudget::default(),
+        )
+        .expect("over-budget context");
+    let over_budget_status = ProxyTests::run_proxy(&agent, &nested, &["--unchanged"], &over_budget);
     assert_eq!(over_budget_status.code(), Some(23));
     assert!(
         !fs::read_to_string(output_dir.join("args"))
@@ -114,7 +131,28 @@ fn proxy_injects_exact_mapping_and_fails_open() {
 
     let unlinked_repository = directory.path().join("unlinked-app");
     ProxyTests::initialize_repository(&unlinked_repository);
-    let unlinked_status = ProxyTests::run_proxy(&agent, &unlinked_repository, &["--unlinked"]);
+    let unlinked_context = store
+        .render_project_context(
+            &unlinked_repository
+                .canonicalize()
+                .expect("unlinked repository"),
+            RenderBudget::default(),
+        )
+        .expect("unlinked context");
+    assert_eq!(
+        unlinked_context
+            .diagnostics()
+            .first()
+            .expect("unlinked diagnostic")
+            .code(),
+        "project_unlinked"
+    );
+    let unlinked_status = ProxyTests::run_proxy(
+        &agent,
+        &unlinked_repository,
+        &["--unlinked"],
+        &unlinked_context,
+    );
     assert_eq!(unlinked_status.code(), Some(23));
     assert!(
         !fs::read_to_string(output_dir.join("args"))
@@ -127,12 +165,13 @@ fn proxy_injects_exact_mapping_and_fails_open() {
 fn proxy_reports_missing_real_executable() {
     let directory = tempfile::tempdir().expect("temporary directory");
     let proxy = AgentProxy;
+    let context = RenderedContext::new((None, Vec::new(), String::new(), Vec::new()));
     let error = proxy
         .launch(
-            AgentKind::Omp,
             &directory.path().join("missing-agent"),
             &[],
             directory.path(),
+            &context,
         )
         .expect_err("missing executable must fail");
     assert!(error.to_string().contains("proxy I/O error"));
