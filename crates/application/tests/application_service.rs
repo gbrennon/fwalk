@@ -5,6 +5,7 @@ use domain::{
     DocumentKind, DocumentSummary, ProfileSummary, ProjectIdentity, RenderBudget, RenderedContext,
 };
 use std::cell::Cell;
+use std::path::PathBuf;
 use std::rc::Rc;
 
 #[test]
@@ -12,6 +13,7 @@ fn add_document_uses_application_storage_port() {
     let called = Rc::new(Cell::new(false));
     let fixture = RecordingFixture {
         called: Some(Rc::clone(&called)),
+        ..RecordingFixture::default()
     };
     let service = ApplicationService::new(fixture, RecordingFixture::default());
 
@@ -30,9 +32,54 @@ fn add_document_uses_application_storage_port() {
     assert!(called.get());
 }
 
+#[test]
+fn render_agent_context_with_cwd_uses_project_mapping() {
+    let project_called = Rc::new(Cell::new(false));
+    let expected = RenderedContext::new((
+        Some("project".to_string()),
+        Vec::new(),
+        "project context".to_string(),
+        Vec::new(),
+    ));
+    let storage = RecordingFixture {
+        project_called: Some(Rc::clone(&project_called)),
+        project_context: Some(expected),
+        ..RecordingFixture::default()
+    };
+    let identity = IdentityFixture {
+        identity: ProjectIdentity::from_root(PathBuf::from("/tmp/project"))
+            .expect("project identity"),
+    };
+    let service = ApplicationService::new(storage, identity);
+
+    let rendered = service
+        .render_agent_context(
+            "database",
+            None,
+            RenderBudget::default(),
+            "/tmp/project/src",
+        )
+        .expect("project context");
+
+    assert_eq!(rendered.profile(), Some("project"));
+    assert!(project_called.get());
+}
+
+struct IdentityFixture {
+    identity: ProjectIdentity,
+}
+
+impl RepositoryIdentityPort for IdentityFixture {
+    fn current(&self, _: Option<&str>) -> Result<ProjectIdentity, ApplicationError> {
+        Ok(self.identity.clone())
+    }
+}
+
 #[derive(Default)]
 struct RecordingFixture {
     called: Option<Rc<Cell<bool>>>,
+    project_called: Option<Rc<Cell<bool>>>,
+    project_context: Option<RenderedContext>,
 }
 
 impl StoragePort for RecordingFixture {
@@ -126,7 +173,14 @@ impl StoragePort for RecordingFixture {
         _: &str,
         _: RenderBudget,
     ) -> Result<RenderedContext, ApplicationError> {
-        Err(ApplicationError::new("unused"))
+        self.project_called
+            .as_ref()
+            .expect("project storage flag")
+            .set(true);
+        Ok(self
+            .project_context
+            .clone()
+            .expect("project context fixture"))
     }
 
     fn link_project(&self, _: &str, _: &ProjectIdentity, _: &str) -> Result<(), ApplicationError> {
