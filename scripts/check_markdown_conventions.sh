@@ -6,7 +6,6 @@ if [ "$#" -gt 0 ]; then
     files=$*
 else
     files=$(find "$root/docs" -type f \( -name '*.md' -o -name '*.markdown' \) -print 2>/dev/null | sort)
-    [ -f "$root/HOST_PROTOCOL.md" ] && files="$files $root/HOST_PROTOCOL.md"
     [ -f "$root/README.md" ] && files="$files $root/README.md"
 fi
 

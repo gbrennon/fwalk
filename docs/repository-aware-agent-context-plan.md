@@ -2,7 +2,7 @@
 
 Navigation: [Design](repository-aware-agent-context-design.md) ·
 [Proxy plan](repository-aware-agent-proxy-plan.md) ·
-[Proxy contract](repository-aware-agent-proxy.md) · [Host protocol](../HOST_PROTOCOL.md)
+[Proxy contract](repository-aware-agent-proxy.md) · [Host protocol](host-protocol.md)
 
 **Goal:** Persist explicit Git-repository-to-profile mappings and expose them
 through `fwalk link`, `fwalk links`, and `fwalk unlink`.

@@ -34,7 +34,7 @@ This page is the map for deeper topics.
 
 ## Host boundary
 
-- [Host protocol](../HOST_PROTOCOL.md) — verified limits of session-start integration.
+- [Host protocol](host-protocol.md) — verified limits of session-start integration.
 
 ## Reading order
 
