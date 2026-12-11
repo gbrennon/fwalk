@@ -26,6 +26,16 @@ pub enum Command {
         #[command(subcommand)]
         command: ContextCommand,
     },
+    Exec {
+        #[arg(long)]
+        profile: Option<String>,
+        #[arg(last = true)]
+        args: Vec<OsString>,
+    },
+    Verify {
+        #[arg(long)]
+        json: bool,
+    },
     #[command(hide = true)]
     Proxy {
         #[arg(long, value_parser = ["pi", "omp"])]
