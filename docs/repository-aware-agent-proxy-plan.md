@@ -4,18 +4,19 @@ Navigation: [Design](repository-aware-agent-context-design.md) ·
 [Core plan](repository-aware-agent-context-plan.md) ·
 [Proxy contract](repository-aware-agent-proxy.md) · [Host protocol](host-protocol.md)
 
-**Goal:** Install an RTK-style process proxy so normal Pi and OMP launches
-receive repository-linked fwalk context without manual prompt flags.
+**Goal:** Provide an RTK-style process broker so repository-linked fwalk context
+reaches an agent without dirtying the repository with specs, plans, or
+instructions.
 
-**Architecture:** `fwalk init -g` writes fwalk-owned shims in a dedicated user
-bin directory and a marked PATH block. Each shim calls the hidden `fwalk proxy`
-command with an absolute real-agent path. The proxy renders the exact mapping
-for the current Git root, adds `--append-system-prompt` only when needed,
-waits for the real child, cleans temporary state, and preserves exit behavior.
-Provider HTTP proxying is out of scope.
+**Architecture:** `fwalk exec [--profile NAME] -- AGENT [ARGS...]` is the
+canonical broker path. Without `--profile`, the broker resolves the exact
+current Git-root mapping and never falls back to the global active profile.
+`fwalk init -g` installs fwalk-owned Pi and OMP shims that use the same hidden
+proxy path for compatibility. Provider HTTP proxying is out of scope.
 
 **Tech Stack:** Rust 2024, clap, serde JSON, real subprocesses, POSIX shell
-shims, and PTY/subprocess integration fixtures.
+shims, and isolated subprocess verification fixtures.
+
 
 ## Global Constraints
 
@@ -29,23 +30,25 @@ shims, and PTY/subprocess integration fixtures.
 
 ---
 
-## Task 1: Implement the proxy runtime
+## Task 1: Implement the broker runtime
 
 **Interfaces:**
 
-- `AgentKind::{Pi, Omp}`
-- `AgentProxy::launch(kind, real_executable, args, cwd) -> Result<ExitStatus, ProxyError>`
+- `ApplicationService::render_agent_context(database, profile, budget, cwd)`
+- `AgentProxy::launch(real_executable, args, cwd, rendered_context)`
+- public `Command::Exec`
 - hidden/internal `Command::Proxy`
 
-- [x] Test mapped, unlinked, empty, over-budget, and missing-executable cases.
-- [x] Resolve the exact repository mapping for `cwd`; do not use the global
-  active profile.
+- [x] Test mapped, explicit-profile, unlinked, empty, over-budget, and
+  missing-executable cases.
+- [x] Resolve the exact repository mapping for `cwd` when no profile is given;
+  do not use the global active profile.
 - [x] For non-empty context, create a private temporary file and append
   `--append-system-prompt <file>` to the original arguments.
-- [x] Wait for the child, remove the temporary file, and return its exact exit
-  status.
-- [x] On lookup, render, or file-preparation failure, print a concise diagnostic
-  and launch the real executable unchanged.
+- [x] Wait for the child, remove the temporary file, and preserve numeric exit
+  status and standard streams.
+- [x] Preserve diagnostics separately from the prompt and fail open when
+  context cannot be rendered.
 
 ## Task 2: Install safe global shims
 
@@ -78,8 +81,11 @@ shims, and PTY/subprocess integration fixtures.
 ## Task 4: End-to-end verification
 
 - [x] Run formatting, workspace tests, and warnings-denied Clippy.
-- [x] Use an isolated Git repository, database, linked profile, fake agents, and
-  preserved child exit status for the proxy scenario.
+- [x] Add `fwalk verify --json` with temporary XDG paths, a fake agent, and
+  stable machine-readable checks.
+- [x] Verify explicit-profile and repository-mapped `fwalk exec` launches,
+  deterministic selection, first-tool ordering, stream forwarding, numeric
+  exit status, prompt cleanup, and repository immutability.
 - [ ] Run fresh Pi and OMP PTY sessions without manually passing
   `--append-system-prompt`. If a host cannot complete the proof, report it as
   unsupported while retaining the fail-open shim.
