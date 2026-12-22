@@ -1,8 +1,10 @@
+use super::fixture::EXPECTED_INPUT;
 use super::proxy_invocation::ProxyInvocation;
 use std::fs;
 use std::io::Write;
 use std::path::PathBuf;
 use std::process::{Child, Command, Output, Stdio};
+use std::thread::{self, JoinHandle};
 
 pub struct ProxyRun {
     pub status: Option<i32>,
@@ -16,10 +18,14 @@ pub struct ProxyRun {
 
 pub fn run_proxy(invocation: &ProxyInvocation) -> Result<ProxyRun, String> {
     let mut child = spawn_proxy(invocation)?;
-    write_input(&mut child)?;
+    let input_writer = write_input(&mut child)?;
     let output = child
         .wait_with_output()
         .map_err(|error| error.to_string())?;
+    let input_result = input_writer
+        .join()
+        .map_err(|_| "fake proxy stdin writer panicked".to_string())?;
+    input_result?;
     collect_proxy_run(invocation, output)
 }
 
@@ -52,13 +58,16 @@ fn spawn_proxy(invocation: &ProxyInvocation) -> Result<Child, String> {
         .map_err(|error| error.to_string())
 }
 
-fn write_input(child: &mut Child) -> Result<(), String> {
-    child
+fn write_input(child: &mut Child) -> Result<JoinHandle<Result<(), String>>, String> {
+    let mut stdin = child
         .stdin
         .take()
-        .ok_or_else(|| "fake proxy stdin unavailable".to_string())?
-        .write_all(b"verification-input\n")
-        .map_err(|error| error.to_string())
+        .ok_or_else(|| "fake proxy stdin unavailable".to_string())?;
+    Ok(thread::spawn(move || {
+        stdin
+            .write_all(EXPECTED_INPUT.as_bytes())
+            .map_err(|error| error.to_string())
+    }))
 }
 
 fn collect_proxy_run(invocation: &ProxyInvocation, output: Output) -> Result<ProxyRun, String> {

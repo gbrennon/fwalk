@@ -6,6 +6,11 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use tempfile::TempDir;
 
+pub const EXPECTED_EXIT_CODE: i32 = 23;
+pub const EXPECTED_INPUT: &str = "verification-input\n";
+pub const EXPECTED_STDOUT: &str = "fake-stdout\n";
+pub const EXPECTED_STDERR: &str = "fake-stderr\n";
+
 pub struct Fixture {
     _directory: TempDir,
     pub repository: PathBuf,
@@ -29,7 +34,7 @@ impl Fixture {
         fs::create_dir_all(&home).map_err(|error| error.to_string())?;
         populate_store(&data_home.join("gbrennon/fwalk.sqlite3"), &repository)?;
         let fake_agent = directory.path().join("fake-agent.sh");
-        fs::write(&fake_agent, FAKE_AGENT).map_err(|error| error.to_string())?;
+        fs::write(&fake_agent, fake_agent_script()).map_err(|error| error.to_string())?;
         Ok(Self {
             _directory: directory,
             repository,
@@ -152,7 +157,7 @@ fn project_identity(repository: &Path) -> Result<ProjectIdentity, String> {
     .map_err(|error| error.to_string())
 }
 
-const FAKE_AGENT: &str = r##"#!/bin/sh
+const FAKE_AGENT_TEMPLATE: &str = r##"#!/bin/sh
 set -eu
 printf '%s\n' startup >> "$FAKE_EVENTS"
 prompt=''
@@ -171,7 +176,14 @@ if [ -n "$prompt" ]; then
 fi
 printf '%s\n' first_repository_tool >> "$FAKE_EVENTS"
 cat > "$FAKE_STDIN"
-printf '%s\n' fake-stdout
-printf '%s\n' fake-stderr >&2
-exit 23
+printf '%s\n' __EXPECTED_STDOUT__
+printf '%s\n' __EXPECTED_STDERR__ >&2
+exit __EXPECTED_EXIT__
 "##;
+
+fn fake_agent_script() -> String {
+    FAKE_AGENT_TEMPLATE
+        .replace("__EXPECTED_STDOUT__", EXPECTED_STDOUT.trim_end())
+        .replace("__EXPECTED_STDERR__", EXPECTED_STDERR.trim_end())
+        .replace("__EXPECTED_EXIT__", &EXPECTED_EXIT_CODE.to_string())
+}

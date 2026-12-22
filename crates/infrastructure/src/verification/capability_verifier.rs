@@ -1,4 +1,6 @@
-use super::fixture::Fixture;
+use super::fixture::{
+    EXPECTED_EXIT_CODE, EXPECTED_INPUT, EXPECTED_STDERR, EXPECTED_STDOUT, Fixture,
+};
 use super::snapshot::{changed_paths, snapshot};
 use serde_json::{Map, Value, json};
 
@@ -90,7 +92,9 @@ fn checks(
     );
     checks.insert(
         "exit_status_preserved".to_string(),
-        json!(first.status == Some(23) && second.status == Some(23)),
+        json!(
+            first.status == Some(EXPECTED_EXIT_CODE) && second.status == Some(EXPECTED_EXIT_CODE)
+        ),
     );
     checks
 }
@@ -112,9 +116,9 @@ fn streams_preserved(
     second: &super::proxy_run::ProxyRun,
 ) -> bool {
     [first, second].into_iter().all(|run| {
-        run.stdin == "verification-input\n"
-            && run.stdout == "fake-stdout\n"
-            && run.stderr == "fake-stderr\n"
+        run.stdin == EXPECTED_INPUT
+            && run.stdout == EXPECTED_STDOUT
+            && run.stderr == EXPECTED_STDERR
     })
 }
 
