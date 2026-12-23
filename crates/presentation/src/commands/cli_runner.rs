@@ -5,6 +5,7 @@ use super::global_install_command::GlobalInstallCommand;
 use super::profile_command_handler::ProfileCommandHandler;
 use super::project_command_handler::ProjectCommandHandler;
 use super::proxy_command_handler::ProxyCommandHandler;
+use super::verify_command_handler::VerifyCommandHandler;
 use crate::command_line::CommandLine;
 use application::{ApplicationError, ApplicationService};
 use clap::Parser;
@@ -28,7 +29,20 @@ impl CliRunner {
                 agent,
                 real_executable,
                 args,
-            } => ProxyCommandHandler::new(&self.proxy).run(&agent, &real_executable, &args),
+            } => {
+                let database = self.resolve_database(database_override)?;
+                ProxyCommandHandler::new(&self.service, &self.proxy, &database).run(
+                    &agent,
+                    &real_executable,
+                    &args,
+                )
+            }
+            Command::Exec { profile, args } => {
+                let database = self.resolve_database(database_override)?;
+                ProxyCommandHandler::new(&self.service, &self.proxy, &database)
+                    .run_exec(profile.as_deref(), &args)
+            }
+            Command::Verify { json } => VerifyCommandHandler::run(json),
             Command::Init { global: true } => GlobalInstallCommand::new().run(),
             command => {
                 let database = self.resolve_database(database_override)?;
@@ -65,7 +79,10 @@ impl CliRunner {
             Command::Link { .. } | Command::Links | Command::Unlink => {
                 ProjectCommandHandler::new(&self.service, database).run(command)
             }
-            Command::Proxy { .. } | Command::Init { global: true } => {
+            Command::Exec { .. }
+            | Command::Verify { .. }
+            | Command::Proxy { .. }
+            | Command::Init { global: true } => {
                 unreachable!("immediate command reached database dispatch")
             }
         }

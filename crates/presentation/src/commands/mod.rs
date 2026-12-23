@@ -13,6 +13,7 @@ mod profile_command_handler;
 mod project_command_handler;
 mod proxy_command_handler;
 mod update_document;
+mod verify_command_handler;
 
 pub use add_document::AddDocument;
 pub use cli_runner::CliRunner;

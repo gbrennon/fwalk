@@ -258,7 +258,10 @@ impl Store {
                 None,
                 Vec::new(),
                 String::new(),
-                Vec::new(),
+                vec![Diagnostic::new(
+                    "project_unlinked",
+                    "repository has no linked fwalk profile",
+                )],
             )));
         };
         self.render_context(Some(&profile), budget)

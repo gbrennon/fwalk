@@ -120,6 +120,23 @@ impl ApplicationService {
         self.storage.render_context(database, profile, budget)
     }
 
+    pub fn render_agent_context(
+        &self,
+        database: &str,
+        profile: Option<&str>,
+        budget: RenderBudget,
+        cwd: &str,
+    ) -> Result<RenderedContext, ApplicationError> {
+        if let Some(profile) = profile {
+            return self.storage.render_context(database, Some(profile), budget);
+        }
+
+        let identity = self.repository_identity.current(Some(cwd))?;
+        let repository_root = identity.repository_root().to_string_lossy().into_owned();
+        self.storage
+            .render_project_context(database, &repository_root, budget)
+    }
+
     pub fn link_project(&self, database: &str, profile: &str) -> Result<String, ApplicationError> {
         let identity = self.repository_identity.current(None)?;
         self.storage.link_project(database, &identity, profile)?;
@@ -155,9 +172,13 @@ impl ContextRenderer for ApplicationService {
         &self,
         profile: Option<&str>,
         budget: RenderBudget,
-        _cwd: Option<&str>,
+        cwd: Option<&str>,
     ) -> Result<RenderedContext, ApplicationError> {
-        self.render_active_context(profile, budget)
+        let Some(cwd) = cwd else {
+            return self.render_active_context(profile, budget);
+        };
+        let database = self.storage.resolve_default_path()?;
+        self.render_agent_context(&database, profile, budget, cwd)
     }
 }
 
