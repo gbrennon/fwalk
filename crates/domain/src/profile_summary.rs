@@ -1,8 +1,6 @@
-use serde::Serialize;
-
 pub type ProfileSummaryParts = (i64, String, Vec<String>, i64, i64);
 
-#[derive(Clone, Debug, Serialize)]
+#[derive(Clone, Debug)]
 pub struct ProfileSummary {
     id: i64,
     name: String,
