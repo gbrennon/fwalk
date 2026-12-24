@@ -1,8 +1,7 @@
 use super::ProjectIdentityError;
-use serde::Serialize;
 use std::path::{Path, PathBuf};
 
-#[derive(Clone, Debug, Eq, PartialEq, Serialize)]
+#[derive(Clone, Debug, Eq, PartialEq)]
 pub struct ProjectIdentity {
     project_key: String,
     repository_root: PathBuf,
