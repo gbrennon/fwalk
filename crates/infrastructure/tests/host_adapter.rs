@@ -1,5 +1,8 @@
-use domain::{DocumentKind, RenderBudget};
-use infrastructure::{HostSessionStartEvent, SessionStartContextAdapter, Store};
+use domain::{Diagnostic, DocumentKind, RenderBudget};
+use infrastructure::{
+    HostSessionStartEvent, HostSessionStartResponse, SessionStartContextAdapter, Store,
+};
+use serde_json::json;
 
 #[test]
 fn adapter_returns_context_for_valid_session_start_event() {
@@ -48,4 +51,27 @@ fn adapter_fails_open_for_malformed_session_event() {
     assert!(response.continue_signal());
     assert!(response.system_context().is_none());
     assert_eq!(response.diagnostics()[0].code(), "malformed_session_event");
+}
+
+#[test]
+fn response_serializes_its_stable_json_contract() {
+    let response = HostSessionStartResponse::new(
+        true,
+        Some("Follow the rules.".to_string()),
+        vec![Diagnostic::new("missing", "document is unavailable")],
+    );
+
+    let serialized = serde_json::to_value(&response).expect("serialize host response");
+
+    assert_eq!(
+        serialized,
+        json!({
+            "continue_signal": true,
+            "system_context": "Follow the rules.",
+            "diagnostics": [{
+                "code": "missing",
+                "message": "document is unavailable",
+            }],
+        })
+    );
 }
