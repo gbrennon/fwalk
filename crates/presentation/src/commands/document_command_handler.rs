@@ -1,4 +1,5 @@
 use super::{AddDocument, DocumentCommand, UpdateDocument};
+use crate::serialization::DocumentSummaryDto;
 use application::{ApplicationError, ApplicationService, DocumentInput};
 use serde::Serialize;
 use std::io;
@@ -49,9 +50,17 @@ impl<'a> DocumentCommandHandler<'a> {
     fn show(&self, command: DocumentCommand) -> Result<(), ApplicationError> {
         match command {
             DocumentCommand::Show { slug } => {
-                self.print_json(&self.service.show_document(self.database, &slug)?)
+                let (summary, body) = self.service.show_document(self.database, &slug)?;
+                self.print_json(&(DocumentSummaryDto::from(&summary), body))
             }
-            DocumentCommand::List => self.print_json(&self.service.list_documents(self.database)?),
+            DocumentCommand::List => {
+                let summaries = self.service.list_documents(self.database)?;
+                let summaries = summaries
+                    .iter()
+                    .map(DocumentSummaryDto::from)
+                    .collect::<Vec<_>>();
+                self.print_json(&summaries)
+            }
             _ => unreachable!("document query dispatch received a mutation"),
         }
     }
