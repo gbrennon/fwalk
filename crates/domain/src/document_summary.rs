@@ -1,9 +1,8 @@
 use super::DocumentKind;
-use serde::Serialize;
 
 pub type DocumentSummaryParts = (i64, String, String, DocumentKind, bool, i64, i64);
 
-#[derive(Clone, Debug, Serialize)]
+#[derive(Clone, Debug)]
 pub struct DocumentSummary {
     id: i64,
     slug: String,
