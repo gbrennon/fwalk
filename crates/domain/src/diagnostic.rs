@@ -1,6 +1,4 @@
-use serde::Serialize;
-
-#[derive(Clone, Debug, Eq, PartialEq, Serialize)]
+#[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Diagnostic {
     code: String,
     message: String,
