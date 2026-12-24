@@ -9,7 +9,8 @@ user-global SQLite database and renders explicit profiles for agent work.
 
 ## Why "fwalk"?
 
-The name fwalk is inspired by David Lynch's *Twin Peaks: Fire Walk with Me*,
+The name **fwalk** is inspired by David Lynch's
+*Twin Peaks: Fire Walk with Me*,
 the film prequel to the *Twin Peaks* television series. Like the phrase "fire
 walk with me," this project is about entering complex, hidden territory with
 guidance: fwalk helps coding agents carry the right context, instructions, and
