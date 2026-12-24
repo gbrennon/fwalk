@@ -1,11 +1,34 @@
 use domain::Diagnostic;
 use serde::Serialize;
 
-#[derive(Clone, Debug, Serialize)]
+#[derive(Clone, Debug)]
 pub struct HostSessionStartResponse {
     continue_signal: bool,
     system_context: Option<String>,
     diagnostics: Vec<Diagnostic>,
+}
+
+impl Serialize for HostSessionStartResponse {
+    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
+    where
+        S: Serializer,
+    {
+        let diagnostics = self
+            .diagnostics
+            .iter()
+            .map(|diagnostic| {
+                serde_json::json!({
+                    "code": diagnostic.code(),
+                    "message": diagnostic.message(),
+                })
+            })
+            .collect::<Vec<_>>();
+        let mut response = serializer.serialize_struct("HostSessionStartResponse", 3)?;
+        response.serialize_field("continue_signal", &self.continue_signal)?;
+        response.serialize_field("system_context", &self.system_context)?;
+        response.serialize_field("diagnostics", &diagnostics)?;
+        response.end()
+    }
 }
 
 impl HostSessionStartResponse {
