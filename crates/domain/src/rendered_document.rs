@@ -1,9 +1,8 @@
 use super::DocumentKind;
-use serde::Serialize;
 
 pub type RenderedDocumentParts = (i64, String, String, DocumentKind, String, i64);
 
-#[derive(Clone, Debug, Serialize)]
+#[derive(Clone, Debug)]
 pub struct RenderedDocument {
     id: i64,
     slug: String,
@@ -26,6 +25,10 @@ impl RenderedDocument {
         }
     }
 
+    pub fn id(&self) -> i64 {
+        self.id
+    }
+
     pub fn slug(&self) -> &str {
         &self.slug
     }
@@ -40,6 +43,10 @@ impl RenderedDocument {
 
     pub fn body(&self) -> &str {
         &self.body
+    }
+
+    pub fn position(&self) -> i64 {
+        self.position
     }
 }
 
@@ -59,9 +66,11 @@ mod tests {
             2,
         ));
 
+        assert_eq!(document.id(), 9);
         assert_eq!(document.slug(), "plan");
         assert_eq!(document.title(), "Plan");
         assert_eq!(document.kind(), &DocumentKind::Plan);
         assert_eq!(document.body(), "body");
+        assert_eq!(document.position(), 2);
     }
 }
