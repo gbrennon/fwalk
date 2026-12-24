@@ -1,5 +1,5 @@
 use domain::Diagnostic;
-use serde::Serialize;
+use serde::{Serialize, Serializer, ser::SerializeStruct};
 
 #[derive(Clone, Debug)]
 pub struct HostSessionStartResponse {
