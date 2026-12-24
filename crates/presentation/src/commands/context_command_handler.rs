@@ -1,4 +1,5 @@
 use super::{ContextCommand, OutputFormat};
+use crate::serialization::RenderedContextDto;
 use application::{ApplicationError, ApplicationService};
 use domain::{RenderBudget, RenderedContext};
 use serde::Serialize;
@@ -34,7 +35,7 @@ impl<'a> ContextCommandHandler<'a> {
         format: OutputFormat,
     ) -> Result<(), ApplicationError> {
         match format {
-            OutputFormat::Json => self.print_json(&rendered),
+            OutputFormat::Json => self.print_json(&RenderedContextDto::from(&rendered)),
             OutputFormat::Text => self.print_text(&rendered, preview),
         }
     }
