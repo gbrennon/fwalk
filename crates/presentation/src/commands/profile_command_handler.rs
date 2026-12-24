@@ -1,4 +1,5 @@
 use super::ProfileCommand;
+use crate::serialization::ProfileSummaryDto;
 use application::{ApplicationError, ApplicationService};
 use serde::Serialize;
 
@@ -38,9 +39,17 @@ impl<'a> ProfileCommandHandler<'a> {
     fn show(&self, command: ProfileCommand) -> Result<(), ApplicationError> {
         match command {
             ProfileCommand::Show { name } => {
-                self.print_json(&self.service.show_profile(self.database, &name)?)
+                let summary = self.service.show_profile(self.database, &name)?;
+                self.print_json(&ProfileSummaryDto::from(&summary))
             }
-            ProfileCommand::List => self.print_json(&self.service.list_profiles(self.database)?),
+            ProfileCommand::List => {
+                let summaries = self.service.list_profiles(self.database)?;
+                let summaries = summaries
+                    .iter()
+                    .map(ProfileSummaryDto::from)
+                    .collect::<Vec<_>>();
+                self.print_json(&summaries)
+            }
             _ => unreachable!("profile query dispatch received a mutation"),
         }
     }
