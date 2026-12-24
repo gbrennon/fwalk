@@ -1,5 +1,4 @@
 use super::{Diagnostic, RenderedDocument};
-use serde::Serialize;
 
 pub type RenderedContextParts = (
     Option<String>,
@@ -8,7 +7,7 @@ pub type RenderedContextParts = (
     Vec<Diagnostic>,
 );
 
-#[derive(Clone, Debug, Serialize)]
+#[derive(Clone, Debug)]
 pub struct RenderedContext {
     profile: Option<String>,
     documents: Vec<RenderedDocument>,
