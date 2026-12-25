@@ -238,4 +238,21 @@ mod tests {
             })
         );
     }
+
+    #[test]
+    fn serializes_empty_context_collections() {
+        let context = RenderedContext::new((None, Vec::new(), String::new(), Vec::new()));
+
+        let value = serde_json::to_value(RenderedContextDto::from(&context)).unwrap();
+
+        assert_eq!(
+            value,
+            serde_json::json!({
+                "profile": null,
+                "documents": [],
+                "text": "",
+                "diagnostics": [],
+            })
+        );
+    }
 }
